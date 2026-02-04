@@ -43,20 +43,6 @@ void send_event(const std::string& event, double time, int connectionSocket) {
     send(connectionSocket, msg.data(), msg.size(), 0);
 }
 
-void simulate(std::shared_ptr<Simulator> s, std::string event, double time) {
-    if(event == "start") {
-        s->start(time);
-    } else if(event == "transition") {
-        s->transition(time);
-    } else if (event == "collection") {
-        s->collection(time);
-    } else if (event == "clear") {
-        s->clear();
-    } else if (event == "stop") {
-        s->stop(time);
-    }
-}
-
 int main(int argc, char** argv) {
 
     // creating socket
@@ -98,8 +84,34 @@ int main(int argc, char** argv) {
             stream.erase(0, newline + 1);
 
             auto [event, time] = split_delim(line, ",");
-            simulate(sim_model, event, time);
-            if(event == "transition" || event == "init") send_event("done", sim_model->Tn, clientSocket);
+            
+            if(event == "init") {
+                send_event("done", sim_model->Tn, clientSocket);
+            } else if(event == "start") {
+                sim_model->start(time);
+            } else if(event == "transition") {
+                sim_model->transition(time);
+                send_event("done", sim_model->Tn, clientSocket);
+            } else if (event == "collection") {
+                sim_model->collection(time);
+            } else if (event == "clear") {
+                sim_model->clear();
+            } else if (event == "stop") {
+                sim_model->stop(time);
+            } else {
+                auto [event_new, val] = split_delim(line, ";");
+                if(event_new == "y"){
+                    int value = val;
+                    
+                    Port<int> out;
+                    Component pseudo("psuedo");
+                    out = pseudo.addOutPort<int>("out");
+
+                    out->addMessage(value);
+
+                    sim_model->getComponent()->getInPorts().back()->propagate(out);
+                }
+            }
         }
     }
 
