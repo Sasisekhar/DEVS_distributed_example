@@ -1,8 +1,9 @@
 #ifndef SAMPLE_TOP_HPP
 #define SAMPLE_TOP_HPP
 
-#include "cadmium/modeling/devs/coupled.hpp"
-#include "atomic_model.hpp"
+#include "cadmium/modeling/distributed/coupled.hpp"
+#include "generator.hpp"
+#include "processor.hpp"
 
 using namespace cadmium;
 
@@ -13,7 +14,10 @@ struct top_coupled : public Coupled {
      * @param id ID of the top model.
      */
     top_coupled(const std::string& id) : Coupled(id) {
-        auto atomic_1 = addComponent<atomic_model>("model 1");
+        auto G = addComponent<genr>("genr");
+        auto P = addComponent<proc>("proc");
+
+        addCoupling(G->out, P->in);
     }
 };
 

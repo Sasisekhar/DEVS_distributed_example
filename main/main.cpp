@@ -10,9 +10,9 @@ There are 3 macros defined at compile time that changes the behaviour of the sim
 
 
 #ifdef SIM_TIME
-	#include "cadmium/simulation/root_coordinator.hpp"
+	#include "cadmium/simulation/distributed_root_coordinator.hpp"
 #else
-	#include "cadmium/simulation/rt_root_coordinator.hpp"
+	#include "cadmium/simulation/distributed_rt_root_coordinator.hpp"
 	#ifdef ESP_PLATFORM
 		#include <cadmium/simulation/rt_clock/ESPclock.hpp>
 	#else
