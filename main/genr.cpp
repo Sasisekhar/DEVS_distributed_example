@@ -7,11 +7,16 @@
 
 #include <vector>
 
+#include <iomanip>
+
+// #include "cadmium/modeling/distributed/port.hpp"
 #include "cadmium/simulation/distributed/simulator.hpp"
 #include "cadmium/simulation/logger/stdout.hpp"
 #include "include/generator.hpp"
 
 using namespace cadmium;
+
+// #define NO_LOGGING
 
 std::pair<std::string, double> split_delim(std::string input, std::string delim) {
     std::vector<std::string> tokens;
@@ -43,6 +48,19 @@ void send_event(const std::string& event, double time, int connectionSocket) {
     send(connectionSocket, msg.data(), msg.size(), 0);
 }
 
+void print_bytes(std::vector<std::byte> bytes) {
+    // Set output stream to hexadecimal, uppercase, and fill with '0'
+    std::cout << std::hex << std::uppercase << std::setfill('0');
+
+    for (auto const b : bytes) {
+        // Cast each std::byte to int before printing
+        std::cout << std::setw(2) << std::to_integer<int>(b) << ' ';
+    }
+
+    // Reset stream manipulators to default decimal and no fill
+    std::cout << std::dec << std::setfill(' ');
+}
+
 int main(int argc, char** argv) {
 
     // creating socket
@@ -61,6 +79,7 @@ int main(int argc, char** argv) {
 
     // sending connection request
     while(connect(clientSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress)) == -1) { }
+    std::cout << "Connected to FC" << std::endl;
 
     char buffer[1024] = {0};
 
@@ -94,13 +113,28 @@ int main(int argc, char** argv) {
                 send_event("done", sim_model->Tn, clientSocket);
             } else if (event == "collection") {
                 sim_model->collection(time);
-                Port<int> out;
-                Component pseudo("psuedo");
-                out = pseudo.addInPort<int>("out");
-                out->propagate(sim_model->getComponent()->getOutPorts().back());
-                std::string value = std::to_string(out->getBag().back());
+                // Port<int> out;
+                // Component pseudo("psuedo");
+                // out = pseudo.addInPort<int>("out");
+                // out->propagate(sim_model->getComponent()->getOutPort("out"));
+                // std::string value = std::to_string(out->getBag().back());
                 
-                send_event(value, time, clientSocket);
+                // send_event(value, time, clientSocket);
+
+                auto ports = sim_model->getComponent()->getOutPorts();
+
+                for(const auto& port : ports) {
+                    auto bytes = port->getBagAsBytes();
+                    auto port_id = port->getId();
+                    uint64_t size_payload = bytes.size();
+                    uint64_t size_id = port_id.size();
+
+                    send(clientSocket, &size_id, sizeof(size_id), 0); // header
+                    send(clientSocket, port_id.data(), port_id.size(), 0);          // body
+                    send(clientSocket, &size_payload, sizeof(size_payload), 0); // header
+                    send(clientSocket, bytes.data(), bytes.size(), 0);          // body
+                }
+
             } else if (event == "clear") {
                 sim_model->clear();
             } else if (event == "stop") {

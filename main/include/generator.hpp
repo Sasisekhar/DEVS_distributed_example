@@ -26,10 +26,12 @@ class genr : public Atomic<genrState> {
 
     //Declare your ports here
     Port<int> out;
+    // Port<double> outD;
 
     genr(const std::string id) : Atomic<genrState>(id, genrState()) {
         //Constructor of your atomic model. Initialize ports here.
         out = addOutPort<int>("out");
+        // outD = addOutPort<double>("outDouble");
     }
 
     // inernal transition
@@ -48,6 +50,8 @@ class genr : public Atomic<genrState> {
     void output(const genrState& state) const override {
         //your output function goes here
         out->addMessage(state.value);
+
+        // outD->addMessage((double)50.367);
     }
 
     // time_advance function
