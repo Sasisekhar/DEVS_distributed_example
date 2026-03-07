@@ -15,7 +15,7 @@ struct top_coupled : public Coupled {
      */
     top_coupled(const std::string& id) : Coupled(id) {
         auto G = addComponent<genr>("genr");
-        auto P = addComponent<proc>("proc");
+        auto P = addComponent<proc>("transd");
 
         addCoupling(G->out, P->in);
     }

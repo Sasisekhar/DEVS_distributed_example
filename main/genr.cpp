@@ -9,14 +9,12 @@
 
 #include <iomanip>
 
-// #include "cadmium/modeling/distributed/port.hpp"
 #include "cadmium/simulation/distributed/simulator.hpp"
 #include "cadmium/simulation/logger/stdout.hpp"
 #include "include/generator.hpp"
 
 using namespace cadmium;
 
-// #define NO_LOGGING
 
 std::pair<std::string, double> split_delim(std::string input, std::string delim) {
     std::vector<std::string> tokens;
@@ -113,27 +111,24 @@ int main(int argc, char** argv) {
                 send_event("done", sim_model->Tn, clientSocket);
             } else if (event == "collection") {
                 sim_model->collection(time);
-                // Port<int> out;
-                // Component pseudo("psuedo");
-                // out = pseudo.addInPort<int>("out");
-                // out->propagate(sim_model->getComponent()->getOutPort("out"));
-                // std::string value = std::to_string(out->getBag().back());
-                
-                // send_event(value, time, clientSocket);
 
                 auto ports = sim_model->getComponent()->getOutPorts();
 
                 for(const auto& port : ports) {
-                    auto bytes = port->getBagAsBytes();
-                    auto port_id = port->getId();
-                    uint64_t size_payload = bytes.size();
-                    uint64_t size_id = port_id.size();
+                    if(!port->empty()){
+                        auto bytes = port->getBagAsBytes();
+                        auto port_id = port->getId();
+                        uint64_t size_payload = bytes.size();
+                        uint64_t size_id = port_id.size();
 
-                    send(clientSocket, &size_id, sizeof(size_id), 0); // header
-                    send(clientSocket, port_id.data(), port_id.size(), 0);          // body
-                    send(clientSocket, &size_payload, sizeof(size_payload), 0); // header
-                    send(clientSocket, bytes.data(), bytes.size(), 0);          // body
+                        send(clientSocket, &size_id, sizeof(size_id), 0); // header
+                        send(clientSocket, port_id.data(), port_id.size(), 0);          // body
+                        send(clientSocket, &size_payload, sizeof(size_payload), 0); // header
+                        send(clientSocket, bytes.data(), bytes.size(), 0);          // body
+                    }
                 }
+                uint64_t end_token = 0;
+                send(clientSocket, &end_token, sizeof(end_token), 0);
 
             } else if (event == "clear") {
                 sim_model->clear();

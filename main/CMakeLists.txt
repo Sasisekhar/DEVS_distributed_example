@@ -1,4 +1,3 @@
-
 if(ESP_PLATFORM)
     idf_component_register( SRCS "main.cpp"
                             REQUIRES driver
@@ -24,7 +23,7 @@ else()
     target_include_directories(proc PRIVATE "." "include" $ENV{CADMIUM})
 
     # Non-ESP32 specific compile options
-    target_compile_options(${projectName} PUBLIC -std=gnu++2b)
-    target_compile_options(genr PUBLIC -std=gnu++2b)
-    target_compile_options(proc PUBLIC -std=gnu++2b)
+    target_compile_options(${projectName} PUBLIC -std=gnu++20)
+    target_compile_options(genr PUBLIC -std=gnu++20)
+    target_compile_options(proc PUBLIC -std=gnu++20)
 endif()

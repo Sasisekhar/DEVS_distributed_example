@@ -43,6 +43,17 @@ void send_event(const std::string& event, double time, int connectionSocket) {
     send(connectionSocket, msg.data(), msg.size(), 0);
 }
 
+void recv_all(int sock, void* data, size_t n) {
+    size_t total = 0;
+    char* ptr = static_cast<char*>(data);
+
+    while (total < n) {
+        ssize_t r = recv(sock, ptr + total, n - total, MSG_WAITALL);
+        if (r <= 0) throw std::runtime_error("socket closed");
+        total += r;
+    }
+}
+
 int main(int argc, char** argv) {
 
     // creating socket
@@ -98,18 +109,29 @@ int main(int argc, char** argv) {
                 sim_model->clear();
             } else if (event == "stop") {
                 sim_model->stop(time);
-            } else {
-                auto [event_new, val] = split_delim(line, ";");
-                if(event_new == "y"){
-                    int value = val;
+            } else if (event == "y") {
+                send_event("ready", time, clientSocket);
+                
+                while(true) {
+                    uint64_t size_id = 0;
+                    uint64_t size_payload = 0;
+                    char port_id[256];
                     
-                    Port<int> out;
-                    Component pseudo("psuedo");
-                    out = pseudo.addOutPort<int>("out");
 
-                    out->addMessage(value);
+                    recv_all(clientSocket, &size_id, sizeof(size_id));
+                    if(size_id == 0) {
+                        break;
+                    } 
+                    recv_all(clientSocket, port_id, size_id);
+                    port_id[size_id] = '\0';
 
-                    sim_model->getComponent()->getInPorts().back()->propagate(out);
+                    recv_all(clientSocket, &size_payload, sizeof(size_payload));
+                    std::vector<std::byte> buff(size_payload);
+                    recv_all(clientSocket, buff.data(), size_payload);
+
+                    std::string pid(port_id);
+
+                    sim_model->getComponent()->getInPort(pid)->setBagAsBytes(buff);
                 }
             }
         }
